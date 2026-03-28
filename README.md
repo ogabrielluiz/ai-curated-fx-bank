@@ -82,7 +82,7 @@ Claude reads full patch descriptions and assigns final scores based on:
 | 80-89 | Excellent — high quality, directly useful |
 | 70-79 | Very good — solid with some caveats |
 | 60-69 | Good — useful but niche |
-| < 50 | Skip |
+| < 60 | Skip |
 
 ## Requirements
 

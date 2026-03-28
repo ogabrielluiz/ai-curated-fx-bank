@@ -12,6 +12,7 @@ Usage:
 """
 
 import argparse
+import subprocess
 import sys
 import os
 
@@ -75,8 +76,11 @@ def cmd_build(args):
     if args.eject and exported > 0:
         sd = args.sd or bank.find_sd_card()
         if sd:
-            os.system(f'diskutil eject "{sd}"')
-            print("SD card ejected.")
+            result = subprocess.run(["diskutil", "eject", sd], capture_output=True, text=True)
+            if result.returncode == 0:
+                print("SD card ejected.")
+            else:
+                print(f"WARNING: Eject may have failed. Check Finder before removing card.")
 
 
 def cmd_stats(args):

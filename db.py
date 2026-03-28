@@ -80,7 +80,7 @@ def top_patches(conn, limit=64):
 def unscored(conn, min_likes=0, limit=50):
     """Get unscored patches, ordered by likes."""
     return conn.execute(
-        "SELECT * FROM patches WHERE (score IS NULL OR score = 0) AND likes >= ? "
+        "SELECT * FROM patches WHERE score IS NULL AND likes >= ? "
         "ORDER BY likes DESC LIMIT ?",
         (min_likes, limit),
     ).fetchall()

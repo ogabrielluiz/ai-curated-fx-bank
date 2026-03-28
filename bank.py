@@ -2,7 +2,9 @@
 
 import os
 import glob
+import re
 import shutil
+import subprocess
 import zipfile
 import io
 import json
@@ -60,12 +62,17 @@ def find_sd_card():
     """Find mounted SD card volume. Returns path or None."""
     if not os.path.exists("/Volumes"):
         return None
+    candidates = []
     for vol in os.listdir("/Volumes"):
         path = os.path.join("/Volumes", vol)
         if vol in ("Macintosh HD",) or not os.path.isdir(path):
             continue
-        if vol == "NONAME" or vol == "ZOIA":
+        if vol in ("NONAME", "ZOIA"):
             return path
+        candidates.append(vol)
+    if candidates:
+        print(f"  Found volumes {candidates} but none match expected names (NONAME, ZOIA).")
+        print(f"  Use --sd /Volumes/YOUR_CARD to specify manually.")
     return None
 
 
@@ -93,6 +100,7 @@ def build_bank(limit=64, sd_path=None):
             print(f"  [ok] {p['title'][:50]}")
         else:
             print(f"  [FAIL] {p['title'][:50]}")
+        time.sleep(0.5)
 
     # Find SD card
     if sd_path is None:
@@ -104,9 +112,13 @@ def build_bank(limit=64, sd_path=None):
 
     print(f"\nExporting to {sd_path}/{BANK_NAME}/")
     bank_dir = os.path.join(sd_path, BANK_NAME)
-    if os.path.exists(bank_dir):
-        shutil.rmtree(bank_dir)
-    os.makedirs(bank_dir)
+    try:
+        if os.path.exists(bank_dir):
+            shutil.rmtree(bank_dir)
+        os.makedirs(bank_dir)
+    except PermissionError:
+        print(f"Cannot write to {bank_dir}. Check if SD card is write-protected.")
+        return 0, []
 
     exported = 0
     failed = []
@@ -115,12 +127,16 @@ def build_bank(limit=64, sd_path=None):
         idx = str(p["id"])
         bins = sorted(glob.glob(os.path.join(BACKEND, idx, f"{idx}*.bin")))
 
-        safe_title = p["title"][:50].replace("/", "-").replace("&amp;", "+").replace("&", "+")
+        safe_title = re.sub(r'[/:*?"<>|&]', '', p["title"][:50])
         dst = os.path.join(bank_dir, f"{slot:03d}_zoia_{safe_title}.bin")
 
         if bins:
-            shutil.copy2(bins[-1], dst)
-            exported += 1
+            try:
+                shutil.copy2(bins[-1], dst)
+                exported += 1
+            except (PermissionError, OSError) as e:
+                print(f"  [FAIL] Slot {slot}: {e}")
+                failed.append(slot)
         else:
             failed.append(slot)
 
@@ -131,7 +147,7 @@ def build_bank(limit=64, sd_path=None):
             f.write(b"\x00" * 32768)
 
     # Clean macOS resource forks
-    os.system(f'dot_clean "{bank_dir}" 2>/dev/null')
+    subprocess.run(["dot_clean", bank_dir], capture_output=True)
 
     print(f"\nExported {exported}/{len(patches[:64])} patches")
     if failed:

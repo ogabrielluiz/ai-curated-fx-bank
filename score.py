@@ -76,8 +76,7 @@ def score_all_unscored(conn):
     count = 0
     for row in rows:
         patch = dict(row)
-        score, reason = heuristic_score(patch)
-        if score > 0:
-            db.set_score(conn, patch["id"], score, reason)
-            count += 1
+        s, reason = heuristic_score(patch)
+        db.set_score(conn, patch["id"], s, reason)
+        count += 1
     return count
