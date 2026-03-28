@@ -1,0 +1,8 @@
+[project]
+name = "ai-curated-fx-bank"
+version = "0.1.0"
+description = "AI-curated ZOIA effect patch bank builder from PatchStorage"
+requires-python = ">=3.11"
+
+[project.scripts]
+fx-bank = "cli:main"
